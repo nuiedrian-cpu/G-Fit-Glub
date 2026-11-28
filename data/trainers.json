@@ -30,17 +30,9 @@
         "id": "g-p3",
         "days": "Вт, Чт, Сб",
         "time": "16:00",
-        "booked": 0,
-        "capacity": 1,
-        "status": "open"
-      },
-      {
-        "id": "slot-1795881759954-jfnr",
-        "days": "Пн, Ср, Пт",
-        "time": "03:00",
         "booked": 1,
-        "capacity": 10,
-        "status": "open"
+        "capacity": 1,
+        "status": "busy"
       }
     ],
     "groupSlots": [
