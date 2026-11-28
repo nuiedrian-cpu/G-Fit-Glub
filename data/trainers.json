@@ -9,7 +9,32 @@
     "phone": "",
     "photo": "",
     "bio": "Ведущий тренер G-Fit. Проводит персональные тренировки в тренажёрном зале и групповой фитнес.",
-    "personalSlots": [],
+    "personalSlots": [
+      {
+        "id": "slot-1795888946475-8ve3",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
+        "capacity": 1,
+        "status": "busy"
+      },
+      {
+        "id": "slot-1795888947207-7kre",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
+        "capacity": 1,
+        "status": "open"
+      },
+      {
+        "id": "slot-1795888948001-h5lf",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
+        "capacity": 1,
+        "status": "busy"
+      }
+    ],
     "groupSlots": [
       {
         "id": "g-g1",
