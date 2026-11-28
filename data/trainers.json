@@ -16,7 +16,7 @@
         "time": "18:00",
         "booked": 0,
         "capacity": 1,
-        "status": "busy"
+        "status": "open"
       },
       {
         "id": "slot-1795888947207-7kre",
@@ -32,7 +32,7 @@
         "time": "18:00",
         "booked": 0,
         "capacity": 1,
-        "status": "busy"
+        "status": "open"
       }
     ],
     "groupSlots": [
