@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G-Fit ADMIN — Управление тренерами и окошками</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            gfit: {
+              bg: '#08080b',
+              card: '#111116',
+              elevated: '#181820',
+              crimson: '#be123c',
+              bright: '#fb7185',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #08080b;
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(225, 29, 72, 0.18), transparent 45%),
+        radial-gradient(circle at 86% 22%, rgba(251, 113, 133, 0.1), transparent 42%);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-rose-600 selection:text-white">
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-gfit-bg/90 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-rose-900 text-base font-black text-white">
+          G
+        </div>
+        <div>
+          <div class="text-base font-black text-white sm:text-lg">
+            G-Fit <span class="text-gfit-bright">ADMIN</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Управление окошками и тренерами</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="downloadJsonBtn"
+          class="cursor-pointer rounded-xl border border-white/15 bg-gfit-elevated px-3.5 py-2 text-xs font-extrabold text-white transition hover:border-rose-500/50"
+        >
+          Скачать JSON
+        </button>
+        <button
+          type="button"
+          id="publishGithubBtn"
+          class="cursor-pointer rounded-xl bg-gradient-to-r from-rose-700 via-rose-500 to-rose-700 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(225,29,72,0.4)] transition hover:brightness-110"
+        >
+          Сохранить в GitHub
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+    <!-- Настройки автопубликации на GitHub -->
+    <section class="rounded-3xl border border-white/10 bg-gfit-card p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-black uppercase tracking-wider text-white">Автоматическая отправка в GitHub</h2>
+          <p class="mt-0.5 text-xs text-slate-400">
+            Укажи репозиторий и токен один раз — изменения будут улетать прямо в <code class="text-rose-300">data/trainers.json</code>.
+          </p>
+        </div>
+        <span id="statusBanner" class="rounded-full bg-white/5 px-3 py-1 text-xs font-bold text-slate-300">
+          Готово к работе
+        </span>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Владелец (owner)</label>
+          <input id="ghOwner" type="text" placeholder="nuiedrian-cpu" class="mt-1 w-full rounded-xl border border-white/15 bg-gfit-bg px-3 py-2 text-xs text-white focus:border-gfit-bright focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Репозиторий (repo)</label>
+          <input id="ghRepo" type="text" placeholder="g-fit" class="mt-1 w-full rounded-xl border border-white/15 bg-gfit-bg px-3 py-2 text-xs text-white focus:border-gfit-bright focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Токен GitHub (PAT)</label>
+          <input id="ghToken" type="password" placeholder="ghp_..." class="mt-1 w-full rounded-xl border border-white/15 bg-gfit-bg px-3 py-2 text-xs text-white focus:border-gfit-bright focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+        <button type="button" id="saveGhConfigBtn" class="cursor-pointer rounded-xl border border-white/15 bg-gfit-elevated px-3 py-1.5 text-xs font-bold text-slate-200 hover:text-white">
+          Запомнить настройки в браузере
+        </button>
+        <button type="button" id="resetDefaultBtn" class="cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/10">
+          Сбросить к исходным тренерам
+        </button>
+      </div>
+    </section>
+
+    <!-- Список тренеров -->
+    <section id="trainersEditorList" class="space-y-4"></section>
+  </main>
+
+  <script>
+    (function () {
+      const SHARED_STATE_KEY = 'gfit_shared_state_v1';
+      const GH_CONFIG_KEY = 'gfit_gh_config_v1';
+      const FILE_PATH = 'data/trainers.json';
+
+      const INITIAL_TRAINERS = [
+        {
+          id: 1,
+          name: 'Гульнур',
+          hasPersonal: true,
+          groupFormat: 'Фитнес',
+          role: 'Персональные тренировки • Групповой фитнес',
+          priceNote: 'Персоналка (12 зан.): 50 000 ₸ • Фитнес: 23 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Ведущий тренер G-Fit. Проводит персональные тренировки в тренажёрном зале и групповой фитнес.',
+          personalSlots: [
+            { id: 'g-p1', days: 'Пн, Ср, Пт', time: '09:00', booked: 1, capacity: 1, status: 'busy' },
+            { id: 'g-p2', days: 'Пн, Ср, Пт', time: '11:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'g-p3', days: 'Вт, Чт, Сб', time: '16:00', booked: 0, capacity: 1, status: 'open' },
+          ],
+          groupSlots: [
+            { id: 'g-g1', days: 'Пн, Ср, Пт', time: '18:00', booked: 7, capacity: 10, status: 'open' },
+            { id: 'g-g2', days: 'Вт, Чт, Сб', time: '19:00', booked: 10, capacity: 10, status: 'busy' },
+          ],
+        },
+        {
+          id: 2,
+          name: 'Мария',
+          hasPersonal: true,
+          groupFormat: null,
+          role: 'Персональные тренировки',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Персональный тренер тренажёрного зала G-Fit. Индивидуальные программы под твою цель.',
+          personalSlots: [
+            { id: 'm-p1', days: 'Пн, Ср, Пт', time: '10:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'm-p2', days: 'Пн, Ср, Пт', time: '15:00', booked: 1, capacity: 1, status: 'busy' },
+            { id: 'm-p3', days: 'Вт, Чт', time: '18:00', booked: 0, capacity: 1, status: 'open' },
+          ],
+          groupSlots: [],
+        },
+        {
+          id: 3,
+          name: 'Айнагуль',
+          hasPersonal: true,
+          groupFormat: 'Фитнес',
+          role: 'Персональные тренировки • Групповой фитнес',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸ • Фитнес: 18 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Тренер G-Fit: персональные тренировки в зале и энергичный групповой фитнес.',
+          personalSlots: [
+            { id: 'ain-p1', days: 'Пн, Ср, Пт', time: '10:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'ain-p2', days: 'Вт, Чт', time: '14:00', booked: 1, capacity: 1, status: 'busy' },
+          ],
+          groupSlots: [
+            { id: 'ain-g1', days: 'Пн, Ср, Пт', time: '19:00', booked: 6, capacity: 10, status: 'open' },
+          ],
+        },
+        {
+          id: 4,
+          name: 'Айдана',
+          hasPersonal: true,
+          groupFormat: 'Фитнес',
+          role: 'Персональные тренировки • Групповой фитнес',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸ • Фитнес: 18 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Тренер G-Fit: персональные программы и групповые фитнес-тренировки.',
+          personalSlots: [
+            { id: 'aid-p1', days: 'Вт, Чт, Сб', time: '11:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'aid-p2', days: 'Пн, Ср, Пт', time: '17:00', booked: 1, capacity: 1, status: 'busy' },
+          ],
+          groupSlots: [
+            { id: 'aid-g1', days: 'Вт, Чт, Сб', time: '10:00', booked: 5, capacity: 10, status: 'open' },
+            { id: 'aid-g2', days: 'Вт, Чт, Сб', time: '18:00', booked: 8, capacity: 10, status: 'open' },
+            { id: 'g-1795875195739', days: 'пн ср пт', time: '20:00', booked: 1, capacity: 10, status: 'open' },
+          ],
+        },
+        {
+          id: 5,
+          name: 'Анастасия',
+          hasPersonal: true,
+          groupFormat: 'Фитнес',
+          role: 'Персональные тренировки • Групповой фитнес',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸ • Фитнес: 18 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Тренер G-Fit: персональные тренировки в тренажёрном зале и групповой фитнес.',
+          personalSlots: [
+            { id: 'ana-p1', days: 'Пн, Ср, Пт', time: '12:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'ana-p2', days: 'Вт, Чт', time: '17:00', booked: 0, capacity: 1, status: 'open' },
+          ],
+          groupSlots: [
+            { id: 'ana-g1', days: 'Пн, Ср, Пт', time: '17:00', booked: 4, capacity: 10, status: 'open' },
+          ],
+        },
+        {
+          id: 6,
+          name: 'Мөлдір',
+          hasPersonal: false,
+          groupFormat: 'Сайкл',
+          role: 'Инструктор по Сайклу (Групповые)',
+          priceNote: 'Сайкл (групповые тренировки)',
+          phone: '',
+          photo: '',
+          bio: 'Инструктор по сайклу в G-Fit. Драйвовые велотренировки под музыку для выносливости и тонуса.',
+          personalSlots: [],
+          groupSlots: [
+            { id: 'mol-g1', days: 'Пн, Ср, Пт', time: '18:30', booked: 6, capacity: 8, status: 'open' },
+            { id: 'mol-g2', days: 'Вт, Чт, Сб', time: '19:30', booked: 8, capacity: 8, status: 'busy' },
+          ],
+        },
+        {
+          id: 7,
+          name: 'Настя',
+          hasPersonal: true,
+          groupFormat: null,
+          role: 'Персональные тренировки',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Персональный тренер тренажёрного зала G-Fit.',
+          personalSlots: [
+            { id: 'nas-p1', days: 'Пн, Ср, Пт', time: '09:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'nas-p2', days: 'Вт, Чт, Сб', time: '15:00', booked: 1, capacity: 1, status: 'busy' },
+          ],
+          groupSlots: [],
+        },
+        {
+          id: 8,
+          name: 'Макпал',
+          hasPersonal: true,
+          groupFormat: null,
+          role: 'Персональные тренировки',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Персональный тренер тренажёрного зала G-Fit.',
+          personalSlots: [
+            { id: 'mak-p1', days: 'Пн, Ср, Пт', time: '11:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'mak-p2', days: 'Вт, Чт', time: '19:00', booked: 0, capacity: 1, status: 'open' },
+          ],
+          groupSlots: [],
+        },
+        {
+          id: 9,
+          name: 'Элеанора',
+          hasPersonal: true,
+          groupFormat: null,
+          role: 'Персональные тренировки',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Персональный тренер тренажёрного зала G-Fit.',
+          personalSlots: [
+            { id: 'ele-p1', days: 'Вт, Чт, Сб', time: '10:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'ele-p2', days: 'Пн, Ср, Пт', time: '18:00', booked: 1, capacity: 1, status: 'busy' },
+          ],
+          groupSlots: [],
+        },
+        {
+          id: 10,
+          name: 'Райля',
+          hasPersonal: true,
+          groupFormat: null,
+          role: 'Персональные тренировки',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Персональный тренер тренажёрного зала G-Fit.',
+          personalSlots: [
+            { id: 'rai-p1', days: 'Пн, Ср, Пт', time: '14:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'rai-p2', days: 'Вт, Чт', time: '16:00', booked: 0, capacity: 1, status: 'open' },
+          ],
+          groupSlots: [],
+        },
+        {
+          id: 11,
+          name: 'Айгерім',
+          hasPersonal: true,
+          groupFormat: null,
+          role: 'Персональные тренировки',
+          priceNote: 'Персоналка (12 зан.): 35 000 ₸',
+          phone: '',
+          photo: '',
+          bio: 'Персональный тренер тренажёрного зала G-Fit.',
+          personalSlots: [
+            { id: 'aig-p1', days: 'Пн, Ср, Пт', time: '16:00', booked: 0, capacity: 1, status: 'open' },
+            { id: 'aig-p2', days: 'Вт, Чт, Сб', time: '12:00', booked: 1, capacity: 1, status: 'busy' },
+          ],
+          groupSlots: [],
+        },
+      ];
+
+      const statusBanner = document.getElementById('statusBanner');
+      const ghOwnerInput = document.getElementById('ghOwner');
+      const ghRepoInput = document.getElementById('ghRepo');
+      const ghTokenInput = document.getElementById('ghToken');
+      const trainersEditorList = document.getElementById('trainersEditorList');
+
+      let trainers = loadTrainers();
+
+      function setStatus(text, ok) {
+        statusBanner.textContent = text;
+        statusBanner.className = ok
+          ? 'rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300'
+          : 'rounded-full bg-rose-500/20 px-3 py-1 text-xs font-bold text-rose-300';
+      }
+
+      function loadTrainers() {
+        try {
+          const raw = localStorage.getItem(SHARED_STATE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(INITIAL_TRAINERS));
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(SHARED_STATE_KEY, JSON.stringify(trainers));
+        } catch (e) {}
+      }
+
+      function loadGhConfig() {
+        try {
+          const raw = localStorage.getItem(GH_CONFIG_KEY);
+          if (!raw) return;
+          const cfg = JSON.parse(raw);
+          if (cfg.owner) ghOwnerInput.value = cfg.owner;
+          if (cfg.repo) ghRepoInput.value = cfg.repo;
+          if (cfg.token) ghTokenInput.value = cfg.token;
+        } catch (e) {}
+      }
+
+      document.getElementById('saveGhConfigBtn').addEventListener('click', () => {
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({
+          owner: ghOwnerInput.value.trim(),
+          repo: ghRepoInput.value.trim(),
+          token: ghTokenInput.value.trim(),
+        }));
+        setStatus('Настройки GitHub сохранены в браузере', true);
+      });
+
+      document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+        trainers = JSON.parse(JSON.stringify(INITIAL_TRAINERS));
+        saveLocal();
+        renderEditor();
+        setStatus('Восстановлен исходный список тренеров', true);
+      });
+
+      function toBase64Utf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      async function publishToGithub() {
+        const owner = ghOwnerInput.value.trim();
+        const repo = ghRepoInput.value.trim();
+        const token = ghTokenInput.value.trim();
+        saveLocal();
+
+        if (!owner || !repo || !token) {
+          setStatus('Укажи owner, repo и token выше', false);
+          return;
+        }
+
+        setStatus('Отправляем в GitHub...', true);
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${FILE_PATH}`;
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+        };
+
+        try {
+          let sha;
+          const getRes = await fetch(apiUrl, { headers });
+          if (getRes.ok) {
+            const info = await getRes.json();
+            sha = info.sha;
+          }
+
+          const body = {
+            message: 'Update data/trainers.json from G-Fit Admin',
+            content: toBase64Utf8(JSON.stringify(trainers, null, 2)),
+          };
+          if (sha) body.sha = sha;
+
+          const putRes = await fetch(apiUrl, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(body),
+          });
+
+          if (!putRes.ok) {
+            const err = await putRes.json().catch(() => ({}));
+            throw new Error(err.message || `HTTP ${putRes.status}`);
+          }
+          setStatus('Опубликовано в data/trainers.json!', true);
+        } catch (err) {
+          setStatus('Ошибка GitHub: ' + err.message, false);
+        }
+      }
+
+      document.getElementById('publishGithubBtn').addEventListener('click', publishToGithub);
+
+      document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+        saveLocal();
+        const blob = new Blob([JSON.stringify(trainers, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'trainers.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        setStatus('Файл trainers.json скачан', true);
+      });
+
+      function renderSlotsGroup(trainer, listKey, title) {
+        const box = document.createElement('div');
+        box.className = 'mt-3 rounded-2xl border border-white/10 bg-gfit-bg p-3';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2';
+        top.innerHTML = `<span class="text-xs font-extrabold text-slate-200">${title}</span>`;
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.textContent = '+ Окошко';
+        addBtn.className = 'cursor-pointer rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/30';
+        addBtn.addEventListener('click', () => {
+          trainer[listKey].push({
+            id: 'slot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            days: 'Пн, Ср, Пт',
+            time: '18:00',
+            booked: 0,
+            capacity: listKey === 'groupSlots' ? 10 : 1,
+            status: 'open',
+          });
+          saveLocal();
+          renderEditor();
+        });
+        top.appendChild(addBtn);
+        box.appendChild(top);
+
+        const rowsWrap = document.createElement('div');
+        rowsWrap.className = 'mt-2.5 space-y-2';
+
+        trainer[listKey].forEach((slot, idx) => {
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-gfit-card p-2 sm:grid-cols-6 sm:items-center';
+
+          const daysInput = document.createElement('input');
+          daysInput.type = 'text';
+          daysInput.value = slot.days || '';
+          daysInput.placeholder = 'Дни';
+          daysInput.className = 'rounded-lg border border-white/10 bg-gfit-bg px-2 py-1.5 text-xs text-white';
+          daysInput.addEventListener('input', (e) => { slot.days = e.target.value; saveLocal(); });
+
+          const timeInput = document.createElement('input');
+          timeInput.type = 'text';
+          timeInput.value = slot.time || '';
+          timeInput.placeholder = '18:00';
+          timeInput.className = 'rounded-lg border border-white/10 bg-gfit-bg px-2 py-1.5 text-xs text-white';
+          timeInput.addEventListener('input', (e) => { slot.time = e.target.value; saveLocal(); });
+
+          const bookedInput = document.createElement('input');
+          bookedInput.type = 'number';
+          bookedInput.min = '0';
+          bookedInput.value = Number(slot.booked || 0);
+          bookedInput.title = 'Занято мест';
+          bookedInput.className = 'rounded-lg border border-white/10 bg-gfit-bg px-2 py-1.5 text-xs text-white';
+          bookedInput.addEventListener('input', (e) => { slot.booked = Math.max(0, Number(e.target.value) || 0); saveLocal(); });
+
+          const capInput = document.createElement('input');
+          capInput.type = 'number';
+          capInput.min = '1';
+          capInput.value = Number(slot.capacity || 1);
+          capInput.title = 'Всего мест';
+          capInput.className = 'rounded-lg border border-white/10 bg-gfit-bg px-2 py-1.5 text-xs text-white';
+          capInput.addEventListener('input', (e) => { slot.capacity = Math.max(1, Number(e.target.value) || 1); saveLocal(); });
+
+          const statusSelect = document.createElement('select');
+          statusSelect.className = 'rounded-lg border border-white/10 bg-gfit-bg px-2 py-1.5 text-xs text-white';
+          statusSelect.innerHTML = `<option value="open">Открыто</option><option value="busy">Занято</option>`;
+          statusSelect.value = slot.status === 'busy' ? 'busy' : 'open';
+          statusSelect.addEventListener('change', (e) => { slot.status = e.target.value; saveLocal(); });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = 'Удалить';
+          delBtn.className = 'cursor-pointer rounded-lg bg-rose-500/15 px-2 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25';
+          delBtn.addEventListener('click', () => {
+            trainer[listKey].splice(idx, 1);
+            saveLocal();
+            renderEditor();
+          });
+
+          row.append(daysInput, timeInput, bookedInput, capInput, statusSelect, delBtn);
+          rowsWrap.appendChild(row);
+        });
+
+        box.appendChild(rowsWrap);
+        return box;
+      }
+
+      function renderEditor() {
+        trainersEditorList.innerHTML = '';
+        trainers.forEach((tr) => {
+          const card = document.createElement('article');
+          card.className = 'rounded-3xl border border-white/10 bg-gfit-card p-4 sm:p-5';
+
+          const top = document.createElement('div');
+          top.className = 'flex flex-wrap items-center justify-between gap-2';
+          top.innerHTML = `
+            <div>
+              <h3 class="text-base font-black text-white">${tr.name}</h3>
+              <p class="text-xs text-slate-400">${tr.role}</p>
+            </div>
+            <span class="rounded-lg bg-white/5 px-2.5 py-1 text-xs font-semibold text-rose-300">${tr.priceNote}</span>
+          `;
+          card.appendChild(top);
+
+          if (tr.hasPersonal) {
+            card.appendChild(renderSlotsGroup(tr, 'personalSlots', 'Персональные окошки (занято / всего мест)'));
+          }
+          if (tr.groupFormat) {
+            card.appendChild(renderSlotsGroup(tr, 'groupSlots', `Групповые окошки — ${tr.groupFormat}`));
+          }
+
+          trainersEditorList.appendChild(card);
+        });
+      }
+
+      loadGhConfig();
+      renderEditor();
+    })();
+  </script>
+</body>
+</html>
