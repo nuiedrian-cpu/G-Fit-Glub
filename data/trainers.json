@@ -9,23 +9,56 @@
     "phone": "",
     "photo": "",
     "bio": "Ведущий тренер G-Fit. Проводит персональные тренировки в тренажёрном зале и групповой фитнес.",
-    "personalSlots": [],
-    "groupSlots": [
+    "personalSlots": [
       {
-        "id": "g-g1",
+        "id": "slot-1795891424853-vsot",
         "days": "Пн, Ср, Пт",
         "time": "18:00",
-        "booked": 7,
+        "booked": 0,
+        "capacity": 1,
+        "status": "open"
+      },
+      {
+        "id": "slot-1795891425071-m6jo",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
+        "capacity": 1,
+        "status": "open"
+      },
+      {
+        "id": "slot-1795891425571-to7j",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
+        "capacity": 1,
+        "status": "open"
+      }
+    ],
+    "groupSlots": [
+      {
+        "id": "slot-1795891427971-6qgd",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
         "capacity": 10,
         "status": "open"
       },
       {
-        "id": "g-g2",
-        "days": "Вт, Чт, Сб",
-        "time": "19:00",
-        "booked": 10,
+        "id": "slot-1795891428343-zkln",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
         "capacity": 10,
-        "status": "busy"
+        "status": "open"
+      },
+      {
+        "id": "slot-1795891429969-zh6a",
+        "days": "Пн, Ср, Пт",
+        "time": "18:00",
+        "booked": 0,
+        "capacity": 10,
+        "status": "open"
       }
     ]
   },
