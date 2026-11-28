@@ -225,8 +225,8 @@
     "groupSlots": [
       {
         "id": "ana-g1",
-        "days": "Пн, Ср, Пт",
-        "time": "17:00",
+        "days": "Вт, Чт, Сб",
+        "time": "20:00",
         "booked": 4,
         "capacity": 10,
         "status": "open"
