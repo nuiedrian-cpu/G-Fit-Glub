@@ -146,26 +146,26 @@
     "groupSlots": [
       {
         "id": "aid-g1",
-        "days": "Вт, Чт, Сб",
-        "time": "10:00",
-        "booked": 5,
-        "capacity": 10,
+        "days": "Пн, Ср, Пт",
+        "time": "08:00",
+        "booked": 10,
+        "capacity": 20,
         "status": "open"
       },
       {
         "id": "aid-g2",
-        "days": "Вт, Чт, Сб",
-        "time": "18:00",
-        "booked": 8,
-        "capacity": 10,
+        "days": "Пн, Ср, Пт ",
+        "time": "19:00",
+        "booked": 4,
+        "capacity": 20,
         "status": "open"
       },
       {
         "id": "g-1795875195739",
-        "days": "пн ср пт",
-        "time": "20:00",
-        "booked": 1,
-        "capacity": 10,
+        "days": "Пн, Ср, Пт",
+        "time": "20:30",
+        "booked": 8,
+        "capacity": 20,
         "status": "open"
       }
     ]
